@@ -24,12 +24,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class OffsetDateAdapterTest {
+
+    private static final String TIMEZONE_OFFSET = LocalDate.parse("2024-09-03").atStartOfDay(ZoneId.systemDefault()).getOffset().toString();
 
     private static Stream<Arguments> testDateArguments() {
         return Stream.of(
@@ -46,12 +50,12 @@ class OffsetDateAdapterTest {
                         null
                 ),
                 Arguments.of("DateTime with positive offset",
-                        "2024-09-03" + OffsetDateTime.now().getOffset(),
-                        OffsetDateTime.parse("2024-09-03T00:00:00" + OffsetDateTime.now().getOffset())
+                        "2024-09-03" + TIMEZONE_OFFSET,
+                        OffsetDateTime.parse("2024-09-03T00:00:00" + TIMEZONE_OFFSET)
                 ),
                 Arguments.of("DateTime with default offset",
                         "2024-09-03",
-                        OffsetDateTime.parse("2024-09-03T00:00:00" + OffsetDateTime.now().getOffset())
+                        OffsetDateTime.parse("2024-09-03T00:00:00" + TIMEZONE_OFFSET)
                 )
         );
     }
