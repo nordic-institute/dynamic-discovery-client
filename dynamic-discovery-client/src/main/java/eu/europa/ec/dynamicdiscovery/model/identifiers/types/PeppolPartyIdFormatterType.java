@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
 public class PeppolPartyIdFormatterType extends OasisSMPFormatterType {
     static final Pattern PEPPOL_SCHEME_PATTERN = Pattern.compile("^(?i)(iso6523-actorid-upis)");
     static final Pattern PEPPOL_MATCH_PATTERN = Pattern.compile("^(?i)\\s*(iso6523-actorid-upis::).*$");
-    static final Pattern PEPPOL_VALUE_PATTERN = Pattern.compile("^(?i)\\d{4}:.{1,135}$");
+    static final Pattern PEPPOL_VALUE_PATTERN = Pattern.compile("^(?i)\\d{4}:[a-z0-9\\-._~]{1,130}$");
     static final int PEPPOL_SCHEME_MAX_SIZE = 25;
     /**
      *
