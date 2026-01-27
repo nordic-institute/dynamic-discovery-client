@@ -47,17 +47,25 @@ public class OasisSMPFormatterType extends AbstractFormatterType {
 
     @Override
     public boolean isSchemeValid(final String scheme) {
-
+        if (isSchemeMandatory && StringUtils.isBlank(scheme)) {
+            LOG.debug("Requires non-blank scheme when scheme is mandatory.");
+            return false;
+        }
         return StringUtils.isBlank(scheme) || schemePattern == null || schemePattern.matcher(trim(scheme)).matches();
     }
 
     @Override
     public boolean isType(final String value) {
+        if (isSchemeMandatory && StringUtils.isBlank(value)) {
+            LOG.debug("Requires non-blank value when scheme is mandatory.");
+            return false;
+        }
         if (matchPattern == null) {
             // if no match pattern is defined, then the value is valid
             LOG.debug("No match pattern defined for OasisSMPFormatterType, assuming all values are valid.");
             return true;
         }
+
         return matchPattern.matcher(value).matches();
 
     }
