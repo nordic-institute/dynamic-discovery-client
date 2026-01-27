@@ -175,7 +175,7 @@ class TemplateFormatterTypeTest {
                 "${scheme}",
                 splitDNSLookupRegularExpression
         );
-        PeppolPartyIdFormatterType testInstanceFormatPeppol  = new PeppolPartyIdFormatterType();
+        PeppolPartyIdFormatterType testInstanceFormatPeppol  = new PeppolPartyIdFormatterType.Builder().build();
         String expectedPeppol = testInstanceFormatPeppol.dnsLookupFormat(scheme, identifier, hashType);
         String result = testInstanceFormat.dnsLookupFormat(scheme, identifier, hashType);
         assertEquals(expectedPeppol, result);
