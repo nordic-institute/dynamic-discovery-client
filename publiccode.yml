@@ -11,7 +11,6 @@ url: https://code.europa.eu/edelivery/dynamic-discovery-client/
 landingURL: https://code.europa.eu/edelivery/dynamic-discovery-client/
 softwareVersion: 3.1
 releaseDate: 2025-10-21
-# TBD: please set appropriately
 logo: ddc.svg
 platforms:
   - windows
@@ -31,24 +30,23 @@ softwareType: standalone/backend
 description:
   en:
     genericName: Dynamic Discovery Client (DDC)
-    shortDescription: DDC is java library that implements a mechanism enables APs to discover each other’s endpoints and capabilities without manual configuration.
+    shortDescription: DDC is Java library that implements a mechanism for Access Points to discover each other’s endpoints and capabilities without manual configuration.
     longDescription: |
-      [DDC](https://code.europa.eu/edelivery/dynamic-discovery-client/) is the sample java library provided by the European Commission to implement an eDelivery 
-      Dynamic discovery lookup for an eDelivery party to discover the URLs of other counterparties using eDelivery Access Points and their corresponding metadata. 
-      It is based on the [eDelivery BDXL profile](https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467118561/BDXL+specifications), 
-      [eDelivery SMP specifications](https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467117984/SMP+specifications)  and 
-      [eDelivery AS4 profile: dynamic discovery enhancement](https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467117619/AS4+Access+Point+specifications)  
+      [DDC](https://code.europa.eu/edelivery/dynamic-discovery-client/) is the sample Java library provided by the European Commission to implement an eDelivery
+      dynamic discovery lookup for an eDelivery party to discover the URLs and metadata of other eDelivery Access Point counterparties.
+      It is based on the [eDelivery BDXL specifications](https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467118561/BDXL+specifications),
+      the [eDelivery SMP specifications](https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467117984/SMP+specifications) and the
+      dynamic sender and receiver enhancements of the [eDelivery AS4 specifications](https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467117619/AS4+Access+Point+specifications),
       an open technical specifications for locating Access Points within a network.
     documentation: https://code.europa.eu/edelivery/dynamic-discovery-client/
     features:
-      - Automatic participant lookup using SML to locate the the SMP service where network participant published its service capabilities metadata.
+      - Automatic participant lookup using SML to locate the SMP service where a network participant published its service capabilities metadata.
       - SMP metadata retrieval to obtain service metadata such as document types, transport profiles, and endpoint details.
       - Support for multiple transport profiles (e.g., AS4, AS2, etc.) to enable interoperability with different Access Points.
-      - Support for multiple document types and processes to facilitate diverse message exchange scenarios..
+      - Support for multiple document types and processes to facilitate diverse message exchange scenarios.
       - Support for various party identifier schemes (e.g., eDelivery identifiers, PEPPOL identifiers) to accommodate different identification standards.
       - Certificate and trust validation to ensure secure and trusted metadata retrieval.
       - Compliance with eDelivery Dynamic Discovery specifications (SML/SMP standards, DNS-based addressing).
-
 legal:
   license: EUPL-1.2-or-later
   mainCopyrightOwner: European Commission
@@ -64,7 +62,6 @@ localisation:
   localisationReady: false
 dependsOn:
   open:
-    - name: Java (open source distribution)
     - name: dnsjava (open source library for DNS resolution)
   proprietary:
     - name: Java (licensed distribution)
