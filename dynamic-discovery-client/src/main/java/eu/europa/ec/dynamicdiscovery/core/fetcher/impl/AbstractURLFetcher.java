@@ -24,28 +24,29 @@ import eu.europa.ec.dynamicdiscovery.core.security.ICredentialProvider;
 import eu.europa.ec.dynamicdiscovery.core.security.IProxyConfiguration;
 import eu.europa.ec.dynamicdiscovery.core.security.impl.JwtCredentials;
 import eu.europa.ec.dynamicdiscovery.core.security.impl.JwtTokenCredentialProvider;
-import eu.europa.ec.dynamicdiscovery.exception.ConnectionException;
-import eu.europa.ec.dynamicdiscovery.exception.DDCFetchException;
-import eu.europa.ec.dynamicdiscovery.exception.DNSLookupException;
-import eu.europa.ec.dynamicdiscovery.exception.TechnicalException;
+import eu.europa.ec.dynamicdiscovery.exception.*;
 import eu.europa.ec.dynamicdiscovery.util.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.hc.client5.http.UnsupportedSchemeException;
+import org.apache.hc.client5.http.auth.AuthCache;
 import org.apache.hc.client5.http.auth.AuthScope;
 import org.apache.hc.client5.http.auth.Credentials;
 import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
-import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.client5.http.impl.auth.BasicAuthCache;
 import org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider;
+import org.apache.hc.client5.http.impl.auth.BasicScheme;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
 import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+import org.apache.hc.client5.http.protocol.HttpClientContext;
 import org.apache.hc.client5.http.routing.HttpRoutePlanner;
 import org.apache.hc.core5.http.HttpHost;
 import org.apache.hc.core5.http.HttpRequest;
+import org.apache.hc.core5.http.io.HttpClientResponseHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -106,30 +107,54 @@ public abstract class AbstractURLFetcher implements IDocumentFetcher {
         if (proxyConfiguration != null && !proxyConfiguration.isNonProxyHost(participantUnderSmpURIHost)) {
             LOG.debug("Fetch data using proxy");
             HttpHost proxyHost = proxyConfiguration.getProxyHost(participantUnderSmpURIHost);
+            Credentials proxyCredentials =  proxyConfiguration.getProxyCredentials();
             // set proxy authentication
             credentialsProvider = buildAuthenticationForTarget(
                     proxyHost,
-                    proxyConfiguration.getProxyCredentials(),
+                    proxyCredentials,
                     credentialsProvider);
+            httpClientBuilder.setProxy(proxyHost);
         }
 
-        if (credentialProvider != null) {
+
+        if (credentialsProvider != null) {
             httpClientBuilder.setDefaultCredentialsProvider(credentialsProvider);
         }
         return httpClientBuilder.build();
     }
 
-    protected RequestConfig createRequestConfig(String targetHostname) {
-        RequestConfig.Builder requestConfigBuilder = RequestConfig.custom();
-        // set proxy
-        if (proxyConfiguration != null && !proxyConfiguration.isNonProxyHost(targetHostname)) {
-            LOG.debug("Fetch data using proxy for target hostname: [{}]", targetHostname);
-            HttpHost proxyHost = proxyConfiguration.getProxyHost(targetHostname);
-            // set proxy authentication
-            requestConfigBuilder.setProxy(proxyHost);
+
+    /**
+     * Create HttpClientContext for preemptive proxy authentication if proxy is configured and the document URI host is not in the non-proxy hosts list. Otherwise, return null.
+     * @param targetHostname the hostname of the document URI to be fetched
+     * @return HttpClientContext with preemptive proxy authentication if proxy is configured and the document URI host is not in the non-proxy hosts list; null otherwise
+     */
+    protected HttpClientContext createHttpClientContext(String targetHostname) {
+
+        if (targetHostname == null
+                || proxyConfiguration == null
+                || proxyConfiguration.isNonProxyHost(targetHostname)) {
+            return null;
         }
 
-        return requestConfigBuilder.build();
+        HttpHost proxyHost = proxyConfiguration.getProxyHost(targetHostname);
+        Credentials proxyCredentials =  proxyConfiguration.getProxyCredentials();
+        // set proxy authentication
+        BasicCredentialsProvider credentialsProvider = buildAuthenticationForTarget(
+                proxyHost,
+                proxyCredentials,
+                null);
+
+        // some proxy needs a preemptive proxy authentication
+        AuthCache authCache = new BasicAuthCache();
+        BasicScheme basicAuth = new BasicScheme();
+        basicAuth.initPreemptive(proxyCredentials);
+        authCache.put(proxyHost, basicAuth);
+        HttpClientContext context = HttpClientContext.create();
+        context.setAuthCache(authCache);
+        context.setCredentialsProvider(credentialsProvider);
+
+        return context;
     }
 
     protected BasicCredentialsProvider buildAuthenticationForTarget(HttpHost targetHost,
@@ -157,39 +182,64 @@ public abstract class AbstractURLFetcher implements IDocumentFetcher {
      *
      * @param httpClient  the http client to connect to the SMP server
      * @param httpRequest the http  request configuration
+     * @param context     the http client context to use for the connection, can be null if no special context is needed
      * @return the fetcher response containing the data
      * @throws TechnicalException the technical exception
      */
-    protected InputStream connect(CloseableHttpClient httpClient, HttpUriRequestBase httpRequest) throws TechnicalException {
+    protected InputStream connect(CloseableHttpClient httpClient, HttpUriRequestBase httpRequest, HttpClientContext context) throws TechnicalException {
 
         if (credentialProvider instanceof JwtTokenCredentialProvider) {
             JwtCredentials credentials = ((JwtTokenCredentialProvider) credentialProvider).getCredentials();
             httpRequest.setHeader("Authorization", "Bearer " + credentials.getAccessToken());
         }
 
-        try (CloseableHttpResponse response = httpClient.execute(httpRequest)) {
-            switch (response.getCode()) {
-                case 200:
-                    try (final BufferedInputStream bufferedInputStream = new BufferedInputStream(response.getEntity().getContent())) {
-                        return toInMemoryFetcherResponse(bufferedInputStream);
-                    }
-                case 404:
-                    throw new DNSLookupException("SMP lookup address " + httpRequest.getUri() + " not found - response 404");
-                default:
-                    throw new DDCFetchException("Got Http error code " + response.getCode() + " trying to access URL:" + httpRequest.getUri());
+
+        HttpClientResponseHandler<InputStream> handler = response -> {
+            int status = response.getCode();
+            if (status == 200) {
+                try (BufferedInputStream bis =
+                             new BufferedInputStream(response.getEntity().getContent())) {
+                    return toInMemoryInputStrea(bis);
+                }
             }
-        } catch (DNSLookupException exc) {
-            throw exc;
-        } catch (SSLException exc) {
-            throw new ConnectionException("Error occurred while retrieving [" + httpRequest.getRequestUri() + "]: Error: [" + ExceptionUtils.getRootCauseMessage(exc) + "]", exc);
+            throw new DDCRuntimeException(
+                    "Got Http error code [" + status + "] trying to access SMP URL: ["
+                            + getUriFromHttpRequest(httpRequest) + "]" );
+        };
+
+        try {
+            return context == null
+                    ? httpClient.execute(httpRequest, handler)
+                    : httpClient.execute(httpRequest, context, handler);
+
+        } catch (DDCRuntimeException ex) {
+            throw  ex;
+        }
+        catch (SSLException exc) {
+            LOG.error("TLS error occurred while retrieving [{}]: Error: [{}]",
+                    httpRequest.getRequestUri(), ExceptionUtils.getRootCauseMessage(exc), exc);
+            throw new ConnectionException(
+                    "TLS Error occurred while retrieving [" + httpRequest.getRequestUri() +
+                            "]: Error: [" + ExceptionUtils.getRootCauseMessage(exc) + "]",  exc);
+
         } catch (SocketException | UnsupportedSchemeException exc) {
-            throw new ConnectionException("TLS Error occurred while retrieving [" + httpRequest.getRequestUri() + "]: Error: [" + ExceptionUtils.getRootCauseMessage(exc) + "]", exc);
+            LOG.error("Error occurred while retrieving [{}]: Error: [{}]",
+                    httpRequest.getRequestUri(), ExceptionUtils.getRootCauseMessage(exc), exc);
+            throw new ConnectionException(
+                    "Error occurred while retrieving [" + httpRequest.getRequestUri() +
+                            "]: Error: [" + ExceptionUtils.getRootCauseMessage(exc) + "]", exc);
+
         } catch (Exception exc) {
-            String message = "It was not able to retrieve data from SMP server using NAPTR record according to OASIS BDX specification.";
+            String message =
+                    "It was not able to retrieve data from SMP server using NAPTR record according to OASIS BDX specification.";
+
             String uri = lowerCase(getUriFromHttpRequest(httpRequest));
             if (Strings.CI.startsWithAny(uri, "http://b-", "https://b-")) {
                 message = "It was not able to retrieve data from SMP server using CNAME record according to PEPPOL BUSDOX specification.";
             }
+
+            LOG.error("Error occurred while retrieving [{}]: Error: [{}]",
+                    httpRequest.getRequestUri(), ExceptionUtils.getRootCauseMessage(exc), exc);
             throw new DNSLookupException(message, exc);
         }
     }
@@ -205,7 +255,7 @@ public abstract class AbstractURLFetcher implements IDocumentFetcher {
      * @return in-memory fetcher response
      * @throws IOException if an I/O error occurs
      */
-    protected InputStream toInMemoryFetcherResponse(InputStream inputStream) throws IOException {
+    protected InputStream toInMemoryInputStrea(InputStream inputStream) throws IOException {
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             IOUtils.copy(inputStream, baos);
             return new ByteArrayInputStream(baos.toByteArray());
@@ -214,8 +264,11 @@ public abstract class AbstractURLFetcher implements IDocumentFetcher {
 
 
     public String getUriFromHttpRequest(HttpRequest httpRequest) {
+        if (httpRequest == null) {
+            return null;
+        }
         try {
-            return httpRequest.getUri().toString();
+            return httpRequest.getUri() == null? null: httpRequest.getUri().toString();
         } catch (URISyntaxException e) {
             LOG.error("Error occurred while resolving http get url", e);
         }

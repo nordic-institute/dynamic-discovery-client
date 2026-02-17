@@ -44,6 +44,7 @@ public class DefaultProxy implements IProxyConfiguration {
     private final String user;
     private final String password;
     private final String serverAddress;
+    private final String serverAddressSheme;
     private final String[] nonProxyHosts;
     private final int serverPort;
 
@@ -56,6 +57,10 @@ public class DefaultProxy implements IProxyConfiguration {
     }
 
     public DefaultProxy(String serverAddress, int serverPort, String user, String password, String nonProxyHosts) throws ConnectionException {
+        this(null, serverAddress, serverPort, user, password, nonProxyHosts);
+    }
+
+    public DefaultProxy(String scheme, String serverAddress, int serverPort, String user, String password, String nonProxyHosts) throws ConnectionException {
         // test server configuration
         if (StringUtils.isEmpty(serverAddress) || serverPort == 0) {
             throw new ConnectionException("Server configuration for Proxy Authentication is missing.");
@@ -71,6 +76,7 @@ public class DefaultProxy implements IProxyConfiguration {
         this.serverAddress = serverAddress;
         this.serverPort = serverPort;
         this.nonProxyHosts = StringUtils.isBlank(nonProxyHosts) ? null : nonProxyHosts.split("\\|");
+        this.serverAddressSheme = StringUtils.isBlank(scheme) ? "http" :StringUtils.trim(scheme);
     }
 
     @Override
@@ -97,8 +103,7 @@ public class DefaultProxy implements IProxyConfiguration {
             return null;
         }
 
-        HttpHost proxyHost = new HttpHost(this.serverAddress, this.serverPort);
-
+        HttpHost proxyHost = new HttpHost(this.serverAddressSheme,  this.serverAddress, this.serverPort);
         LOG.info("Configured proxy host [{}]", proxyHost);
         return proxyHost;
     }
@@ -131,11 +136,23 @@ public class DefaultProxy implements IProxyConfiguration {
      */
     @Override
     public Credentials getProxyCredentials() {
-
-        if (StringUtils.isEmpty(user)|| StringUtils.isEmpty(password)) {
+        LOG.debug("Getting proxy credentials for user [{}] and proxy [{}:{}]", user, serverAddress, serverPort);
+        if (StringUtils.isEmpty(user) || StringUtils.isEmpty(password)) {
             LOG.debug("Incomplete credentials, no credentials to be returned");
             return null;
         }
         return new UsernamePasswordCredentials(this.user, this.password.toCharArray());
+    }
+
+    @Override
+    public String toString() {
+        return "DefaultProxy{" +
+                "serverAddress='" + serverAddress + '\'' +
+                ", serverPort=" + serverPort +
+                ", serverAddressSheme='" + serverAddressSheme + '\'' +
+                ", user='" + user + '\'' +
+                ", password='" + (password != null ? "********" : "null") + '\'' +
+                ", nonProxyHosts=" + (nonProxyHosts != null ? java.lang.String.join("|", nonProxyHosts) : "null") +
+                '}';
     }
 }
