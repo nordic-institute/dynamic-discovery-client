@@ -94,7 +94,7 @@ public abstract class AbstractURLFetcher implements IDocumentFetcher {
                 credentialProvider.getCredentials(), provider);
     }
 
-    protected CloseableHttpClient createHttpClient(URI documentURI) {
+    protected CloseableHttpClient createHttpClient(URI documentURI, HttpHost proxyHost) {
         HttpClientBuilder httpClientBuilder = HttpClients.custom()
                 .setConnectionManager(connectionManager)
                 .setRoutePlanner(routePlanner);
@@ -103,10 +103,8 @@ public abstract class AbstractURLFetcher implements IDocumentFetcher {
         // set authentication for target uri
         BasicCredentialsProvider credentialsProvider = buildAuthenticationForTarget(documentURI, null);
         // set proxy
-        String participantUnderSmpURIHost = documentURI.getHost();
-        if (proxyConfiguration != null && !proxyConfiguration.isNonProxyHost(participantUnderSmpURIHost)) {
-            LOG.debug("Fetch data using proxy");
-            HttpHost proxyHost = proxyConfiguration.getProxyHost(participantUnderSmpURIHost);
+        if (proxyHost != null &&  proxyConfiguration !=null ) {
+            LOG.debug("Fetch data using proxy [{}], for target url [{}].", proxyConfiguration, documentURI);
             Credentials proxyCredentials =  proxyConfiguration.getProxyCredentials();
             // set proxy authentication
             credentialsProvider = buildAuthenticationForTarget(
@@ -126,19 +124,20 @@ public abstract class AbstractURLFetcher implements IDocumentFetcher {
 
     /**
      * Create HttpClientContext for preemptive proxy authentication if proxy is configured and the document URI host is not in the non-proxy hosts list. Otherwise, return null.
-     * @param targetHostname the hostname of the document URI to be fetched
+     * @param proxyHost the proxy host to be used for the connection
      * @return HttpClientContext with preemptive proxy authentication if proxy is configured and the document URI host is not in the non-proxy hosts list; null otherwise
      */
-    protected HttpClientContext createHttpClientContext(String targetHostname) {
+    protected HttpClientContext createHttpClientContext( HttpHost proxyHost) {
 
-        if (targetHostname == null
-                || proxyConfiguration == null
-                || proxyConfiguration.isNonProxyHost(targetHostname)) {
+        if (proxyHost == null || proxyConfiguration == null) {
             return null;
         }
 
-        HttpHost proxyHost = proxyConfiguration.getProxyHost(targetHostname);
         Credentials proxyCredentials =  proxyConfiguration.getProxyCredentials();
+        if( proxyCredentials == null) {
+            LOG.debug("No proxy credentials provided for proxy host [{}]. No authentication will be set for proxy.", proxyHost);
+            return null;
+        }
         // set proxy authentication
         BasicCredentialsProvider credentialsProvider = buildAuthenticationForTarget(
                 proxyHost,
@@ -153,7 +152,6 @@ public abstract class AbstractURLFetcher implements IDocumentFetcher {
         HttpClientContext context = HttpClientContext.create();
         context.setAuthCache(authCache);
         context.setCredentialsProvider(credentialsProvider);
-
         return context;
     }
 
@@ -165,8 +163,8 @@ public abstract class AbstractURLFetcher implements IDocumentFetcher {
             return provider;
         }
 
-        if (StringUtils.equalsIgnoreCase(targetHost.getSchemeName(), "http")) {
-            LOG.warn("Unsafe use of credentials for uri [{}].", targetHost);
+        if (Strings.CI.equals(targetHost.getSchemeName(), "http")) {
+            LOG.debug("Unsafe use of credentials for uri [{}].", targetHost);
         }
         if (provider == null) {
             provider = new BasicCredentialsProvider();

@@ -26,6 +26,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.hc.client5.http.classic.methods.HttpPost;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.protocol.HttpClientContext;
+import org.apache.hc.core5.http.HttpHost;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.apache.hc.core5.util.Args;
 import org.slf4j.Logger;
@@ -88,8 +89,9 @@ public class JWTAuthorizationTokenFetcher extends AbstractURLFetcher {
     public JwtResponse fetchToken(URI tokenEndpoint, String requestBody) throws TechnicalException {
         String targetHostname = tokenEndpoint.getHost();
 
-        CloseableHttpClient httpClient = createHttpClient(tokenEndpoint);
-        HttpClientContext context = createHttpClientContext(targetHostname);
+        HttpHost proxyHost = proxyConfiguration != null ? proxyConfiguration.getProxyHost(targetHostname) : null;
+        CloseableHttpClient httpClient = createHttpClient(tokenEndpoint, proxyHost);
+        HttpClientContext context = createHttpClientContext( proxyHost);
         HttpPost httpPost = new HttpPost(tokenEndpoint);
         httpPost.setEntity(new StringEntity(requestBody, Charset.defaultCharset()));
         httpPost.setHeader(CONTENT_TYPE_HEADER, CONTENT_TYPE_FORM_URLENCODED);

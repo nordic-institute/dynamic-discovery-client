@@ -26,6 +26,7 @@ import eu.europa.ec.dynamicdiscovery.exception.TechnicalException;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.protocol.HttpClientContext;
+import org.apache.hc.core5.http.HttpHost;
 
 import javax.net.ssl.SSLContext;
 import java.io.InputStream;
@@ -53,8 +54,9 @@ public class DefaultURLFetcher extends AbstractURLFetcher {
 
         String targetHostname = documentURI.getHost();
 
-        CloseableHttpClient httpClient = createHttpClient(documentURI);
-        HttpClientContext context = createHttpClientContext(targetHostname);
+        HttpHost proxyHost = proxyConfiguration != null?proxyConfiguration.getProxyHost(targetHostname): null;
+        CloseableHttpClient httpClient = createHttpClient(documentURI, proxyHost);
+        HttpClientContext context = createHttpClientContext(proxyHost);
         HttpGet httpGet = new HttpGet(documentURI);
 
         try {

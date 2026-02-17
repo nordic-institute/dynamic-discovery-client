@@ -22,6 +22,7 @@ package eu.europa.ec.dynamicdiscovery.core.security.impl;
 import eu.europa.ec.dynamicdiscovery.core.security.IProxyConfiguration;
 import eu.europa.ec.dynamicdiscovery.exception.ConnectionException;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apache.hc.client5.http.auth.AuthScope;
 import org.apache.hc.client5.http.auth.Credentials;
 import org.apache.hc.client5.http.auth.CredentialsProvider;
@@ -99,12 +100,12 @@ public class DefaultProxy implements IProxyConfiguration {
     @Override
     public HttpHost getProxyHost(String target) {
         if (isNonProxyHost(target)) {
-            LOG.info("No proxy required for host [{}]", target);
+            LOG.debug("No proxy required for host [{}]", target);
             return null;
         }
 
         HttpHost proxyHost = new HttpHost(this.serverAddressSheme,  this.serverAddress, this.serverPort);
-        LOG.info("Configured proxy host [{}]", proxyHost);
+        LOG.debug("Configured proxy host [{}]", proxyHost);
         return proxyHost;
     }
 
@@ -136,7 +137,7 @@ public class DefaultProxy implements IProxyConfiguration {
      */
     @Override
     public Credentials getProxyCredentials() {
-        LOG.debug("Getting proxy credentials for user [{}] and proxy [{}:{}]", user, serverAddress, serverPort);
+        LOG.debug("Getting proxy credentials for user [{}:{}] and proxy [{}:{}]", user, (StringUtils.isBlank(password)?"NULL":"******"), serverAddress, serverPort);
         if (StringUtils.isEmpty(user) || StringUtils.isEmpty(password)) {
             LOG.debug("Incomplete credentials, no credentials to be returned");
             return null;
