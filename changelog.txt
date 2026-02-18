@@ -1,3 +1,8 @@
+Dynamic Discovery 3.2
+- Update libraries
+- Fix proxy issue when the proxy requires authentication. The fix allows to use DDC process with proxy requiring authentication.
+- Add DDC CLI parameter to configure the proxy for test purposes
+
 Dynamic Discovery 3.1
 - add support for mTLS authentication to authorization server to get JWT token and
   use it to access the SMP
@@ -16,6 +21,21 @@ Dynamic Discovery 3.0
  - set default build with Java 21 and target Java 11
  - Add feature to register  custom TLS context
  - Fix parsing Oasis Documents with root element having namespace prefix
+
+Dynamic Discovery 2.6
+- Fix proxy issue when the proxy requires authentication. The fix allows to use DDC process with proxy requiring authentication.
+- Add DDC CLI parameter to configure the proxy for test purposes
+
+Dynamic Discovery 2.5
+- Update libraries
+- Update Peppol max length to 135: see the Peppol SMP specification on Identifiers 4.4.0
+
+Dynamic Discovery 2.4.2
+- Fix proxy issue when the proxy requires authentication. The fix allows to use DDC process with proxy requiring authentication.
+- Add DDC CLI parameter to configure the proxy for test purposes
+
+Dynamic Discovery 2.4.1
+- Update Peppol max length to 135: see the Peppol SMP specification on Identifiers 4.4.0
 
 Dynamic Discovery 2.4
  - Add feature to register  custom TLS context
