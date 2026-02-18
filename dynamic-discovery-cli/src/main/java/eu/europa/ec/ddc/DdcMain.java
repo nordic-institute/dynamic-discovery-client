@@ -31,6 +31,7 @@ import eu.europa.ec.dynamicdiscovery.core.provider.IDocumentRequestProvider;
 import eu.europa.ec.dynamicdiscovery.core.provider.impl.DefaultDocumentRequestProvider;
 import eu.europa.ec.dynamicdiscovery.core.reader.impl.DefaultBDXRReader;
 import eu.europa.ec.dynamicdiscovery.core.security.impl.AccessTokenCredentialProvider;
+import eu.europa.ec.dynamicdiscovery.core.security.impl.DefaultProxy;
 import eu.europa.ec.dynamicdiscovery.core.security.impl.JwtTokenCredentialProvider;
 import eu.europa.ec.dynamicdiscovery.enums.DNSLookupType;
 import eu.europa.ec.dynamicdiscovery.exception.DDCExceptionCode;
@@ -190,6 +191,21 @@ public class DdcMain {
 
         KeyStore truststore = getTruststore(cmd);
         KeyStore keyStore = getKeystore(cmd);
+        // configure proxy and authentication for URL fetcher
+        DefaultProxy proxy = null;
+        String proxyHost = cmd.getOptionValue(OPTIONS_PROXY_HOST.getOption());
+        if (StringUtils.isNotBlank(proxyHost)) {
+            int proxyPort;
+            try {
+                proxyPort = Integer.parseInt(cmd.getOptionValue(OPTIONS_PROXY_PORT.getOption(), "8080"));
+            } catch (NumberFormatException e) {
+                throw new DDCRuntimeException("Invalid proxy port value", e);
+            }
+            String proxyUsername = cmd.getOptionValue(OPTIONS_PROXY_USERNAME.getOption());
+            String proxyPassword = cmd.getOptionValue(OPTIONS_PROXY_PASSWORD.getOption());
+            String proxyScheme = cmd.getOptionValue(OPTIONS_PROXY_SCHEME.getOption());
+            proxy = new DefaultProxy(proxyScheme, proxyHost, proxyPort, proxyUsername, proxyPassword, null);
+        }
 
         IPublisherLocator testBDXRLocator;
         if (StringUtils.isBlank(smpurl)) {
@@ -213,6 +229,11 @@ public class DdcMain {
         DefaultURLFetcher.Builder testURLFetcherBuilder = new DefaultURLFetcher.Builder()
                 .credentialProvider(accessTokenCredentialProvider)
                 .tlsTruststore(truststore);
+
+        if (proxy != null) {
+            System.out.println("Using proxy server [" + proxy + "] ");
+            testURLFetcherBuilder.proxyConfiguration(proxy);
+        }
 
         if (keyStore != null) {
             String pwd = cmd.getOptionValue(OPTIONS_KEYSTORE_KEY_PASSWORD.getOption());

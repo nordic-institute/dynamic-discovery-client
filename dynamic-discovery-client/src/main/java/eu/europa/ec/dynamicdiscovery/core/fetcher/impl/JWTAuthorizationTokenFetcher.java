@@ -24,8 +24,9 @@ import eu.europa.ec.dynamicdiscovery.exception.DDCExceptionCode;
 import eu.europa.ec.dynamicdiscovery.exception.TechnicalException;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.hc.client5.http.classic.methods.HttpPost;
-import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.protocol.HttpClientContext;
+import org.apache.hc.core5.http.HttpHost;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.apache.hc.core5.util.Args;
 import org.slf4j.Logger;
@@ -46,7 +47,7 @@ import java.nio.charset.Charset;
 public class JWTAuthorizationTokenFetcher extends AbstractURLFetcher {
 
     private static final Logger LOG = LoggerFactory.getLogger(JWTAuthorizationTokenFetcher.class);
-   private static final String CONTENT_TYPE_HEADER = "Content-Type";
+    private static final String CONTENT_TYPE_HEADER = "Content-Type";
     private static final String CONTENT_TYPE_FORM_URLENCODED = "application/x-www-form-urlencoded";
     private static final String GRANT_TYPE_CLIENT_CREDENTIALS = "client_credentials";
 
@@ -87,15 +88,16 @@ public class JWTAuthorizationTokenFetcher extends AbstractURLFetcher {
      */
     public JwtResponse fetchToken(URI tokenEndpoint, String requestBody) throws TechnicalException {
         String targetHostname = tokenEndpoint.getHost();
-        RequestConfig requestConfig = createRequestConfig(targetHostname);
-        CloseableHttpClient httpClient = createHttpClient(tokenEndpoint);
+
+        HttpHost proxyHost = proxyConfiguration != null ? proxyConfiguration.getProxyHost(targetHostname) : null;
+        CloseableHttpClient httpClient = createHttpClient(tokenEndpoint, proxyHost);
+        HttpClientContext context = createHttpClientContext( proxyHost);
         HttpPost httpPost = new HttpPost(tokenEndpoint);
         httpPost.setEntity(new StringEntity(requestBody, Charset.defaultCharset()));
         httpPost.setHeader(CONTENT_TYPE_HEADER, CONTENT_TYPE_FORM_URLENCODED);
-        httpPost.setConfig(requestConfig);
 
         try {
-            InputStream inputStream = connect(httpClient, httpPost);
+            InputStream inputStream = connect(httpClient, httpPost, context);
             return new JwtResponse(inputStream);
         } catch (TechnicalException e) {
             e.setSmpExceptionCode(DDCExceptionCode.SERVICE_GROUP);

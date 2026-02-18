@@ -30,6 +30,7 @@ import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
+import org.apache.hc.client5.http.protocol.HttpClientContext;
 import org.apache.hc.client5.http.routing.HttpRoutePlanner;
 import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.HttpHost;
@@ -58,21 +59,14 @@ class DefaultURLFetcherTest {
 
     @Mock
     private CloseableHttpClient httpClient;
-
     @Mock
     private HttpGet httpGet;
-
-    @Mock
-    private CloseableHttpResponse response;
-
-    @Mock
-    private HttpEntity httpEntity;
-
     @Mock
     private IProxyConfiguration proxyConfiguration;
-
     @Mock
     private HttpRoutePlanner routePlanner;
+    @Mock
+    private HttpClientContext httpClientContext;
 
     private final DefaultURLFetcher testInstance = new DefaultURLFetcher.Builder()
             .proxyConfiguration(proxyConfiguration)
@@ -81,12 +75,10 @@ class DefaultURLFetcherTest {
 
     @Test
     void testConnect() throws Exception {
-        Mockito.doReturn(response).when(httpClient).execute(any(HttpUriRequest.class));
-        Mockito.doReturn(httpEntity).when(response).getEntity();
-        Mockito.doReturn(new ByteArrayInputStream("Dummy Content".getBytes())).when(httpEntity).getContent();
-        Mockito.doReturn(200).when(response).getCode();
+        InputStream expectedContent = new ByteArrayInputStream("Dummy Content".getBytes());
+        Mockito.doReturn(expectedContent).when(httpClient).execute(any(HttpUriRequest.class), any(HttpClientContext.class), any());
         //WHEN
-        InputStream result = testInstance.connect(httpClient, httpGet);
+        InputStream result = testInstance.connect(httpClient, httpGet, httpClientContext);
 
         //THEN
         assertNotNull(result);
@@ -97,11 +89,11 @@ class DefaultURLFetcherTest {
         //GIVEN
         String naptStr = "DALXFO3CDYE5ZSLF5WAVCYQ3XGERI6ONUBJU5WAH3T77THFWCGEQ.ehealth-actorid-qns.ehealth.acc.edelivery.tech.ec.europa.eu";
         URI naptrURI = new URI(naptStr);
-        Mockito.doThrow(new IOException("Dummy Exception")).when(httpClient).execute(any(HttpUriRequest.class));
+        Mockito.doThrow(new IOException("Dummy Exception")).when(httpClient).execute(any(HttpUriRequest.class), any(HttpClientContext.class), any());
         Mockito.doReturn(naptrURI).when(httpGet).getUri();
 
         //WHEN THEN
-        DNSLookupException result = assertThrows(DNSLookupException.class, () -> testInstance.connect(httpClient, httpGet));
+        DNSLookupException result = assertThrows(DNSLookupException.class, () -> testInstance.connect(httpClient, httpGet, httpClientContext));
         assertEquals("It was not able to retrieve data from SMP server using NAPTR record according to OASIS BDX specification.",
                 result.getMessage());
     }

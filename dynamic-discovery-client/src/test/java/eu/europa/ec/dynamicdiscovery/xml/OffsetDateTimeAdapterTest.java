@@ -24,12 +24,17 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class OffsetDateTimeAdapterTest {
+
+    private static final String TIMEZONE_OFFSET = LocalDateTime.parse("2023-10-01T11:00:00").atZone(ZoneId.systemDefault()).getOffset().toString();
+
     private static Stream<Arguments> testDateTimeArguments() {
         return Stream.of(
                 Arguments.of("Null value",
@@ -62,11 +67,11 @@ class OffsetDateTimeAdapterTest {
                 ),
                 Arguments.of("Use default offset if not provided",
                         "2023-10-01T11:00:00",
-                        OffsetDateTime.parse("2023-10-01T11:00:00" + OffsetDateTime.now().getOffset())
+                        OffsetDateTime.parse("2023-10-01T11:00:00" + TIMEZONE_OFFSET)
                 ),
                 Arguments.of("Use default offset if not provided+ no seconds",
                         "2023-10-01T11:00",
-                        OffsetDateTime.parse("2023-10-01T11:00:00" + OffsetDateTime.now().getOffset())
+                        OffsetDateTime.parse("2023-10-01T11:00:00" + TIMEZONE_OFFSET)
                 )
         );
     }

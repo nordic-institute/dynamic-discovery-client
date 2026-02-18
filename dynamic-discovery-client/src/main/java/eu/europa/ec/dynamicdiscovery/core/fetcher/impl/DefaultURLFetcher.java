@@ -24,8 +24,9 @@ import eu.europa.ec.dynamicdiscovery.core.fetcher.IDocumentFetcher;
 import eu.europa.ec.dynamicdiscovery.exception.DDCExceptionCode;
 import eu.europa.ec.dynamicdiscovery.exception.TechnicalException;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
-import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.protocol.HttpClientContext;
+import org.apache.hc.core5.http.HttpHost;
 
 import javax.net.ssl.SSLContext;
 import java.io.InputStream;
@@ -52,13 +53,14 @@ public class DefaultURLFetcher extends AbstractURLFetcher {
         LOG.debug("Fetch data for participantURI [{}]", documentURI);
 
         String targetHostname = documentURI.getHost();
-        RequestConfig requestConfig = createRequestConfig(targetHostname);
-        CloseableHttpClient httpClient = createHttpClient(documentURI);
+
+        HttpHost proxyHost = proxyConfiguration != null? proxyConfiguration.getProxyHost(targetHostname): null;
+        CloseableHttpClient httpClient = createHttpClient(documentURI, proxyHost);
+        HttpClientContext context = createHttpClientContext(proxyHost);
         HttpGet httpGet = new HttpGet(documentURI);
-        httpGet.setConfig(requestConfig);
 
         try {
-            InputStream inputStream = connect(httpClient, httpGet);
+            InputStream inputStream = connect(httpClient, httpGet, context);
             return new FetcherResponse(inputStream, documentURI);
         } catch (TechnicalException e) {
             e.setSmpExceptionCode(DDCExceptionCode.SERVICE_GROUP);
