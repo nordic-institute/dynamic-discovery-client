@@ -54,7 +54,7 @@ public class DefaultURLFetcher extends AbstractURLFetcher {
 
         String targetHostname = documentURI.getHost();
 
-        HttpHost proxyHost = proxyConfiguration != null?proxyConfiguration.getProxyHost(targetHostname): null;
+        HttpHost proxyHost = proxyConfiguration != null? proxyConfiguration.getProxyHost(targetHostname): null;
         CloseableHttpClient httpClient = createHttpClient(documentURI, proxyHost);
         HttpClientContext context = createHttpClientContext(proxyHost);
         HttpGet httpGet = new HttpGet(documentURI);

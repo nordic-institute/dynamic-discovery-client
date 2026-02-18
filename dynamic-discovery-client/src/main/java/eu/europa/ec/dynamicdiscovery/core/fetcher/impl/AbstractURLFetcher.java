@@ -24,11 +24,14 @@ import eu.europa.ec.dynamicdiscovery.core.security.ICredentialProvider;
 import eu.europa.ec.dynamicdiscovery.core.security.IProxyConfiguration;
 import eu.europa.ec.dynamicdiscovery.core.security.impl.JwtCredentials;
 import eu.europa.ec.dynamicdiscovery.core.security.impl.JwtTokenCredentialProvider;
-import eu.europa.ec.dynamicdiscovery.exception.*;
+import eu.europa.ec.dynamicdiscovery.exception.ConnectionException;
+import eu.europa.ec.dynamicdiscovery.exception.DDCRuntimeException;
+import eu.europa.ec.dynamicdiscovery.exception.DNSLookupException;
+import eu.europa.ec.dynamicdiscovery.exception.TechnicalException;
 import eu.europa.ec.dynamicdiscovery.util.IOUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.apache.hc.client5.http.HttpRoute;
 import org.apache.hc.client5.http.UnsupportedSchemeException;
 import org.apache.hc.client5.http.auth.AuthCache;
 import org.apache.hc.client5.http.auth.AuthScope;
@@ -38,7 +41,6 @@ import org.apache.hc.client5.http.impl.auth.BasicAuthCache;
 import org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider;
 import org.apache.hc.client5.http.impl.auth.BasicScheme;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
-import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
 import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.io.HttpClientConnectionManager;
@@ -57,7 +59,6 @@ import java.net.URI;
 import java.net.URISyntaxException;
 
 import static org.apache.commons.lang3.StringUtils.lowerCase;
-import static org.apache.commons.lang3.StringUtils.startsWithAny;
 
 
 /**
@@ -96,10 +97,8 @@ public abstract class AbstractURLFetcher implements IDocumentFetcher {
 
     protected CloseableHttpClient createHttpClient(URI documentURI, HttpHost proxyHost) {
         HttpClientBuilder httpClientBuilder = HttpClients.custom()
-                .setConnectionManager(connectionManager)
-                .setRoutePlanner(routePlanner);
-
-
+                .setConnectionManager(connectionManager);
+        
         // set authentication for target uri
         BasicCredentialsProvider credentialsProvider = buildAuthenticationForTarget(documentURI, null);
         // set proxy
@@ -111,7 +110,12 @@ public abstract class AbstractURLFetcher implements IDocumentFetcher {
                     proxyHost,
                     proxyCredentials,
                     credentialsProvider);
-            httpClientBuilder.setProxy(proxyHost);
+
+            configureProxyToHttoClient(proxyHost, httpClientBuilder);
+
+        } else if (routePlanner != null) {
+            LOG.debug("Add custom route planner [{}]", routePlanner);
+            httpClientBuilder.setRoutePlanner(routePlanner);
         }
 
 
@@ -119,6 +123,42 @@ public abstract class AbstractURLFetcher implements IDocumentFetcher {
             httpClientBuilder.setDefaultCredentialsProvider(credentialsProvider);
         }
         return httpClientBuilder.build();
+    }
+
+    /**
+     * Configure the HttpClientBuilder with the proxy settings. If a custom route planner is provided, it will be merged
+     * with the proxy configuration to ensure that the proxy is used for the appropriate hosts. If no custom route planner
+     * is provided, the proxy will be set directly on the HttpClientBuilder.
+     *
+     * @param proxyHost        the proxy host to be used for the connection
+     * @param httpClientBuilder the HttpClientBuilder to be configured with the proxy settings
+     */
+    private void configureProxyToHttoClient(HttpHost proxyHost, HttpClientBuilder httpClientBuilder) {
+        if (routePlanner == null) {
+            LOG.debug("No custom route planner provided, setting proxy [{}] directly to HttpClientBuilder", proxyHost);
+            httpClientBuilder.setProxy(proxyHost);
+            return;
+        }
+
+        LOG.debug("Using custom route planner and merge it with proxy configuration");
+        HttpRoutePlanner mergedPlanner = (target, context2) -> {
+            // 1. Let your existing planner decide the base route
+            HttpRoute baseRoute = routePlanner.determineRoute(target, context2);
+            // 2. Apply proxy logic if needed
+            if (proxyConfiguration.isNonProxyHost(target.getHostName())) {
+                LOG.debug("No proxy required for host [{}]", target);
+                 return baseRoute;
+            }
+            LOG.debug("Proxy [{}] will be used for host [{}]", proxyHost, target);
+            return new HttpRoute(
+                    baseRoute.getTargetHost(),
+                    baseRoute.getLocalAddress(),
+                    proxyHost,
+                    baseRoute.isSecure()
+            );
+        };
+        httpClientBuilder.setRoutePlanner(mergedPlanner);
+
     }
 
 
@@ -155,6 +195,14 @@ public abstract class AbstractURLFetcher implements IDocumentFetcher {
         return context;
     }
 
+    /**
+     * Build the authentication for the target host. If credentials are provided, they will be added to the BasicCredentialsProvider
+     * for the target host. If the target host uses HTTP scheme, a warning will be logged about the unsafe use of credentials.
+     * @param targetHost the target host for which the authentication should be built
+     * @param credentials the credentials to be used for the authentication; if null, no authentication will be added for the target host
+     * @param provider the BasicCredentialsProvider to which the credentials should be added; if null, a new BasicCredentialsProvider will be created
+     * @return the BasicCredentialsProvider with the added credentials for the target host or null if no credentials are provided
+     */
     protected BasicCredentialsProvider buildAuthenticationForTarget(HttpHost targetHost,
                                                                     Credentials credentials,
                                                                     BasicCredentialsProvider provider) {
