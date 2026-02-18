@@ -107,7 +107,7 @@
         <plugin.maven-compiler-plugin.version>3.15.0</plugin.maven-compiler-plugin.version>
         <plugin.maven-failsafe-plugin.version>3.5.4</plugin.maven-failsafe-plugin.version>
         <plugin.maven-jar-plugin.version.version>3.5.0</plugin.maven-jar-plugin.version.version>
-        <plugin.maven-release-plugin.version>3.3.1</plugin.maven-release-plugin.version>
+        <plugin.maven-release-plugin.version>3.1.1</plugin.maven-release-plugin.version>
         <plugin.maven-shade-plugin.version>3.6.1</plugin.maven-shade-plugin.version>
         <plugin.maven-surefire-plugin.version>3.5.4</plugin.maven-surefire-plugin.version>
         <plugin.xml-maven-plugin.version>1.1.0</plugin.xml-maven-plugin.version>
