@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
 public class PeppolPartyIdFormatterType extends OasisSMPFormatterType {
     static final Pattern PEPPOL_SCHEME_PATTERN = Pattern.compile("^(?i)(iso6523-actorid-upis)");
     static final Pattern PEPPOL_MATCH_PATTERN = Pattern.compile("^(?i)\\s*(iso6523-actorid-upis::).*$");
-    static final Pattern PEPPOL_VALUE_PATTERN = Pattern.compile("^(?i)\\d{4}:.{1,135}$");
+    static final Pattern PEPPOL_VALUE_PATTERN = Pattern.compile("^(?i)\\d{4}:[a-z0-9\\-._~]{1,130}$");
     static final int PEPPOL_SCHEME_MAX_SIZE = 25;
     /**
      *
@@ -71,7 +71,7 @@ public class PeppolPartyIdFormatterType extends OasisSMPFormatterType {
      *     <li><b>Value max size:</b> 135 characters: The numeric identifier scheme is always 4 digits and the ":" separator added make it 4 + 1 + 130 = 135</li>
      *     <li><b>Scheme pattern:</b> ^(?i)iso6523-actorid-upis</li>
      *     <li><b>Match pattern:</b> ^(?i)iso6523-actorid-upis</li>
-     *     <li><b>Value pattern:</b> ^(?i)\\d{4}:.{1,130}$</li>
+     *     <li><b>Value pattern:</b> ^(?i)\d{4}:[a-z0-9\-._~]{1,130}$ - to mach Peppol identifier Policy 1: Must be only alpha-numeric with special characters -._~</li>
      * </ul>
      */
     public static class Builder extends OasisSMPFormatterType.Builder {

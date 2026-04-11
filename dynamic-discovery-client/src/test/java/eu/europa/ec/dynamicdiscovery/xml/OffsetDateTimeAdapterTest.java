@@ -19,8 +19,6 @@
  */
 package eu.europa.ec.dynamicdiscovery.xml;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -29,25 +27,13 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.util.TimeZone;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class OffsetDateTimeAdapterTest {
-    private static final ZoneId TEST_ZONE = ZoneId.of("Europe/Tallinn");
-    private TimeZone originalTimeZone;
 
-    @BeforeEach
-    void setUp() {
-        originalTimeZone = TimeZone.getDefault();
-        TimeZone.setDefault(TimeZone.getTimeZone(TEST_ZONE));
-    }
-
-    @AfterEach
-    void tearDown() {
-        TimeZone.setDefault(originalTimeZone);
-    }
+    private static final String TIMEZONE_OFFSET = LocalDateTime.parse("2023-10-01T11:00:00").atZone(ZoneId.systemDefault()).getOffset().toString();
 
     private static Stream<Arguments> testDateTimeArguments() {
         return Stream.of(
@@ -81,15 +67,11 @@ class OffsetDateTimeAdapterTest {
                 ),
                 Arguments.of("Use default offset if not provided",
                         "2023-10-01T11:00:00",
-                        LocalDateTime.parse("2023-10-01T11:00:00")
-                                .atZone(TEST_ZONE)
-                                .toOffsetDateTime()
+                        OffsetDateTime.parse("2023-10-01T11:00:00" + TIMEZONE_OFFSET)
                 ),
                 Arguments.of("Use default offset if not provided+ no seconds",
                         "2023-10-01T11:00",
-                        LocalDateTime.parse("2023-10-01T11:00:00")
-                                .atZone(TEST_ZONE)
-                                .toOffsetDateTime()
+                        OffsetDateTime.parse("2023-10-01T11:00:00" + TIMEZONE_OFFSET)
                 )
         );
     }
