@@ -52,6 +52,8 @@ public class DefaultURLFetcher extends AbstractURLFetcher {
     public FetcherResponse fetch(URI documentURI) throws TechnicalException {
         LOG.debug("Fetch data for participantURI [{}]", documentURI);
 
+        validateUriScheme(documentURI);
+
         String targetHostname = documentURI.getHost();
 
         HttpHost proxyHost = proxyConfiguration != null? proxyConfiguration.getProxyHost(targetHostname): null;

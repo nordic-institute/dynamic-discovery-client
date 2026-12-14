@@ -77,7 +77,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024
 
-### org.bouncycastle:bcpkix-jdk18on:1.83
+### org.bouncycastle:bcpkix-jdk18on:1.84
 - License: Bouncy Castle Licence
 - Url: https://www.bouncycastle.org/licence.html
 - File: license/third-party-licenses/Bouncy Castle Licence.txt

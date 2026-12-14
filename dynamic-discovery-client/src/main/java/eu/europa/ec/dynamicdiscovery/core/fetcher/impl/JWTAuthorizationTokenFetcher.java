@@ -35,7 +35,9 @@ import org.slf4j.LoggerFactory;
 import javax.net.ssl.SSLContext;
 import java.io.InputStream;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 
 
 /**
@@ -68,10 +70,10 @@ public class JWTAuthorizationTokenFetcher extends AbstractURLFetcher {
         StringBuilder bodyBuilder = new StringBuilder("grant_type=")
                 .append(GRANT_TYPE_CLIENT_CREDENTIALS)
                 .append("&client_id=")
-                .append(clientId);
+                .append(URLEncoder.encode(clientId, StandardCharsets.UTF_8));
         if (StringUtils.isNotBlank(scopes)) {
             bodyBuilder.append("&scope=")
-                    .append(scopes);
+                    .append(URLEncoder.encode(scopes, StandardCharsets.UTF_8));
         }
 
         String body = bodyBuilder.toString();
@@ -87,6 +89,7 @@ public class JWTAuthorizationTokenFetcher extends AbstractURLFetcher {
      * @throws TechnicalException If an error occurs during the fetch.
      */
     public JwtResponse fetchToken(URI tokenEndpoint, String requestBody) throws TechnicalException {
+        validateUriScheme(tokenEndpoint);
         String targetHostname = tokenEndpoint.getHost();
 
         HttpHost proxyHost = proxyConfiguration != null ? proxyConfiguration.getProxyHost(targetHostname) : null;
@@ -112,10 +115,12 @@ public class JWTAuthorizationTokenFetcher extends AbstractURLFetcher {
 
         public Builder() {
             super();
+            this.httpSchemeEnabled = false;
         }
 
         public Builder(SSLContext sslContext) {
             super(sslContext);
+            this.httpSchemeEnabled = false;
         }
 
         @Override
