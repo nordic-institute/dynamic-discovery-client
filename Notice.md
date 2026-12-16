@@ -28,7 +28,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024
 
-### com.fasterxml.jackson.core:jackson-databind:2.20.0
+### com.fasterxml.jackson.core:jackson-databind:2.20.1
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
@@ -56,7 +56,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024
 
-### net.bytebuddy:byte-buddy:1.17.8
+### net.bytebuddy:byte-buddy:1.18.3
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
@@ -70,7 +70,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024
 
-### org.apache.httpcomponents.client5:httpclient5:5.5.1
+### org.apache.httpcomponents.client5:httpclient5:5.6
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt

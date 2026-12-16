@@ -55,7 +55,15 @@ public enum CliOptions {
     OPTIONS_JWT_AUTHORIZATION_SERVER_URL("jwta", "jwt-url", true, false, "JWT authorization server URL, used for JWT authentication"),
     OPTIONS_JWT_CLIENT_ID("jwtc", "jwt-client-id", true, false, "JWT client ID, used for JWT authentication"),
     OPTIONS_JWT_SCOPE("jwts", "jwt-scopes", true, false, "JWT scope, used for JWT authentication"),
-    OPTIONS_SMP_URL("smp", "smp-url", true, false, "If provided, SMP URL is used instead of DNS discovery"),;
+    OPTIONS_SMP_URL("smp", "smp-url", true, false, "If provided, SMP URL is used instead of DNS discovery"),
+
+    OPTIONS_PROXY_HOST("ph", "proxy-host", true, false, "If provided, proxy host is used for HTTP requests, example: proxy.example.com"),
+    OPTIONS_PROXY_SCHEME("ps", "proxy-scheme", true, false, "Proxy scheme, example: http or https, default is http"),
+    OPTIONS_PROXY_PORT("pp", "proxy-port", true, false, "proxy port example: 8080, used in combination with proxy-host. If not provided, default proxy port is used: 8080"),
+    OPTIONS_NO_PROXY_HOSTS("pnh", "proxy-no-proxy-hosts", true, false, "No proxy hosts, comma separated list of hosts that should bypass the proxy, example: localhost"),
+    OPTIONS_PROXY_USERNAME("pxu", "proxy-username", true, false, "Proxy username, used in combination with proxy-host"),
+    OPTIONS_PROXY_PASSWORD("pxp", "proxy-password", true, false, "Proxy password, used in combination with proxy-host")
+    ;
     private final Option option;
 
     CliOptions(String name, boolean hasArg, String desc) {
@@ -64,7 +72,7 @@ public enum CliOptions {
                 .desc(desc)
                 .hasArg(hasArg)
                 .desc(desc)
-                .build();
+                .get();
     }
 
     CliOptions(String name, String longName, boolean hasArg, boolean required, String desc) {
@@ -75,7 +83,7 @@ public enum CliOptions {
                 .hasArg(hasArg)
                 .required(required)
                 .desc(desc)
-                .build();
+                .get();
     }
 
     public Option getOption() {
@@ -151,6 +159,12 @@ public enum CliOptions {
         options.addOption(OPTIONS_JWT_AUTHORIZATION_SERVER_URL.getOption());
         options.addOption(OPTIONS_JWT_CLIENT_ID.getOption());
         options.addOption(OPTIONS_JWT_SCOPE.getOption());
+        // proxy options
+        options.addOption(OPTIONS_PROXY_SCHEME.getOption());
+        options.addOption(OPTIONS_PROXY_HOST.getOption());
+        options.addOption(OPTIONS_PROXY_PORT.getOption());
+        options.addOption(OPTIONS_PROXY_USERNAME.getOption());
+        options.addOption(OPTIONS_PROXY_PASSWORD.getOption());
         return options;
     }
 }
